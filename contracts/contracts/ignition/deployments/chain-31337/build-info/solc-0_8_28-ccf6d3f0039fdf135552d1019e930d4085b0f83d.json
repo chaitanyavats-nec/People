@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-ccf6d3f0039fdf135552d1019e930d4085b0f83d",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/AffiliationRegistry.sol": "project/contracts/AffiliationRegistry.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/AffiliationRegistry.sol": {
+        "content": "// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\n\ncontract AffiliationRegistry {\n\n    // Each affiliation declaration\n    struct Declaration {\n        address creator;\n        string ipfsHash;        // points to full affiliation document on IPFS\n        uint256 stakedAmount;   // stake put up by creator\n        uint256 timestamp;\n        bool challenged;\n        bool slashed;\n    }\n\n    // Storage\n    mapping(address => Declaration[]) public declarations;\n    mapping(address => uint256) public reputationScore;\n    \n    uint256 public constant MINIMUM_STAKE = 0.01 ether;\n\n    // Events — emitted when things happen, readable by the frontend\n    event AffiliationDeclared(\n        address indexed creator,\n        string ipfsHash,\n        uint256 stakedAmount,\n        uint256 timestamp\n    );\n    \n    event DeclarationChallenged(\n        address indexed creator,\n        uint256 declarationIndex,\n        address indexed challenger\n    );\n    \n    event StakeSlashed(\n        address indexed creator,\n        uint256 declarationIndex,\n        uint256 amount\n    );\n\n    // Creator declares their affiliations\n    function declare(string calldata ipfsHash) external payable {\n        require(msg.value >= MINIMUM_STAKE, \"Stake too low\");\n        require(bytes(ipfsHash).length > 0, \"IPFS hash required\");\n\n        declarations[msg.sender].push(Declaration({\n            creator: msg.sender,\n            ipfsHash: ipfsHash,\n            stakedAmount: msg.value,\n            timestamp: block.timestamp,\n            challenged: false,\n            slashed: false\n        }));\n\n        reputationScore[msg.sender] += 10;\n\n        emit AffiliationDeclared(\n            msg.sender,\n            ipfsHash,\n            msg.value,\n            block.timestamp\n        );\n    }\n\n    // Get all declarations for a creator\n    function getDeclarations(address creator) \n        external \n        view \n        returns (Declaration[] memory) \n    {\n        return declarations[creator];\n    }\n\n    // Get declaration count for a creator\n    function getDeclarationCount(address creator) \n        external \n        view \n        returns (uint256) \n    {\n        return declarations[creator].length;\n    }\n\n    // Get reputation score\n    function getReputation(address creator)\n        external\n        view\n        returns (uint256)\n    {\n        return reputationScore[creator];\n    }\n}"
+      }
+    }
+  }
+}
